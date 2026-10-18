@@ -109,7 +109,7 @@
 
     document.addEventListener('palavrilha:ready', function (e) {
       currentDay = e.detail;
-      if (me) refresh();
+      if (me) { ensureStartDoc(); refresh(); }
     });
     document.addEventListener('palavrilha:solved', function (e) {
       pendingScore = e.detail;
@@ -260,11 +260,32 @@
     }
 
     // ---------- envio de pontuação ----------
+    // Anti-fraude (v2.1): o tempo exibido no placar é o que o cliente mediu,
+    // mas o servidor conhece a verdade. Ao carregar o quebra-cabeça do dia,
+    // gravamos um doc v21_starts/{dia}/entries/{uid} com startedAt =
+    // serverTimestamp (só cria; nunca sobrescreve). As regras exigem esse doc
+    // para aceitar a pontuação, e a Cloud Function (v21/functions) recalcula
+    // timeMs = solvedAt - startedAt no servidor, impossível de forjar.
+    function ensureStartDoc() {
+      if (!me || !currentDay) return Promise.resolve();
+      var ref = db.collection('v21_starts').doc(String(currentDay.dayIndex)).collection('entries').doc(me.uid);
+      return db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+          if (!snap.exists) tx.set(ref, { startedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+      }).catch(function () {});
+    }
+
     function trySubmit() {
       if (!me || !me.email || !currentDay || !pendingScore || busy) return;
       var s = pendingScore;
       if (s.dayIndex !== currentDay.dayIndex) return;
       busy = true;
+      // Garante o doc de início antes de enviar a pontuação (as regras exigem).
+      ensureStartDoc().then(function () { submitScore(s); }, function () { submitScore(s); });
+    }
+
+    function submitScore(s) {
       var now = firebase.firestore.FieldValue.serverTimestamp();
       var scoreRef = db.collection('v21_scores').doc(String(currentDay.dayIndex)).collection('entries').doc(me.uid);
       var streak = s.streak | 0;
@@ -276,7 +297,8 @@
         streak: streak,
         puzzleId: s.puzzleId | 0,
         wordCount: s.wordCount | 0,
-        solvedAt: now
+        solvedAt: now,
+        verified: false
       }, { merge: true });
       batch.set(db.collection('v21_users').doc(me.uid), { streak: streak, updatedAt: now }, { merge: true });
       batch.set(db.collection('v21_public').doc(me.uid), { displayName: me.displayName, streak: streak, updatedAt: now }, { merge: true });

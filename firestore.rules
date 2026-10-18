@@ -19,6 +19,11 @@ service cloud.firestore {
     function isSelf(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    // Doc de início de partida (anti-fraude v2.1). Cada chamada conta como
+    // um get() para o limite de 10 por requisição.
+    function v21StartDoc(dayIndex, uid) {
+      return get(/databases/$(database)/documents/v21_starts/$(dayIndex)/entries/$(uid));
+    }
     function nameOk(n) {
       return n is string && n.size() >= 2 && n.size() <= 16;
     }
@@ -201,7 +206,15 @@ service cloud.firestore {
     match /v21_scores/{dayIndex}/entries/{uid} {
       allow read: if signedIn();
 
+      // Anti-fraude (v2.1): a pontuação só é aceita se existir o doc
+      // v21_starts/{dayIndex}/entries/{uid} (gravado pelo app ao carregar o
+      // quebra-cabeça, com startedAt = serverTimestamp, só-criação) e se
+      // solvedAt for posterior ao início. A Cloud Function (v21/functions)
+      // recalcula timeMs no servidor a partir desses dois timestamps.
       allow create, update: if isSelf(uid)
+        && v21StartDoc(dayIndex, uid).data.startedAt is timestamp
+        && request.resource.data.solvedAt is timestamp
+        && request.resource.data.solvedAt >= v21StartDoc(dayIndex, uid).data.startedAt
         && request.resource.data.uid == uid
         && request.resource.data.displayName is string
         && request.resource.data.displayName.size() >= 2
@@ -214,9 +227,22 @@ service cloud.firestore {
         && request.resource.data.hints <= 5
         && request.resource.data.streak is number
         && request.resource.data.streak >= 0
-        && request.resource.data.puzzleId is number;
+        && request.resource.data.puzzleId is number
+        && request.resource.data.verified is bool;
 
       allow delete: if false;
+    }
+
+    // Registro de início de partida (anti-fraude, novo na 2.1). Um doc por
+    // usuário/dia: v21_starts/{dayIndex}/entries/{uid} = { startedAt }.
+    // Só-criação: o primeiro write vence; update/delete são proibidos, então
+    // o cliente não consegue "reiniciar o cronômetro".
+    match /v21_starts/{dayIndex}/entries/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+      allow create: if isSelf(uid)
+        && request.resource.data.startedAt is timestamp;
+      allow update, delete: if false;
     }
 
     // Amizades MÚTUAS (novo na 2.1). Um doc por par:
