@@ -496,6 +496,30 @@ main { display: flex; flex-direction: column; gap: 14px; }
 }
 .lb-addbtn:active { transform: scale(.94); }
 .lb-addbtn:disabled { opacity: .5; cursor: default; color: #1f7a4d; border-color: transparent; }
+/* ---------- v2.1: remover amigo + pedidos de amizade ---------- */
+.lb-rmbtn {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lb-rmbtn:active { transform: scale(.94); }
+.lb-requests { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.lb-req {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+  padding: 8px 10px; font-size: 13px;
+}
+.lb-req-btns { display: flex; gap: 6px; }
+.lb-req-btns .btn, .lb-req .btn { padding: 8px 12px; font-size: 13px; }
+.lb-req-out { opacity: .85; }
 .lb-pending { font-weight: 500; color: var(--ink-soft); }
 .lb-h, .lb-streak { font-weight: 500; font-size: 12px; }
 .lb-outside {

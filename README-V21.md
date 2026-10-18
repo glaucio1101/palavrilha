@@ -1,8 +1,10 @@
 # Palavrilha v2.1 — guia de deploy
 
-Nova versão rodando **em paralelo** com a 2.0, igual ao que foi feito com a
-`classic/`. A 2.0 segue ativa e intacta como fallback: se a 2.1 quebrar algo,
-é só não divulgar o link da 2.1.
+**Status: promovida a aplicativo principal.** A v2.1 agora roda na raiz do
+repositório (`/`). A 2.0 foi preservada intacta em `v2/` como fallback (mesmo
+esquema que a `classic/` usava): se a 2.1 quebrar algo, é só divulgar o link
+da 2.0. A pasta `v21/` virou redirecionamento para a raiz, e a `classic/`
+continua aposentada.
 
 ## O que muda na 2.1
 
@@ -24,16 +26,19 @@ removidos dos menus da 2.0 e da 2.1. Os demais arquivos da pasta ficaram
 inertes no repositório (sem nenhuma entrada que leve a eles); o histórico do
 git preserva tudo.
 
-## Como publicar
+## Como publicar (promoção a principal — já aplicada em 18/10/2026)
 
-1. **Copie a pasta `v21/` para a raiz do repositório** (ao lado de `classic/`).
-   Não copie `firebase-config.js` para dentro — o `v21/index.html` e o
-   `v21/placar.html` já apontam para `../firebase-config.js` (config única,
-   sem duplicar segredo).
-2. **Regras do Firestore**: abra `firestore.rules` deste pacote e cole o
-   conteúdo inteiro em Firebase Console → Firestore Database → Rules →
-   Publish (ou `firebase deploy --only firestore:rules`). A seção da 2.0 foi
-   mantida byte a byte; só a seção `v21_*` foi adicionada.
+1. **Conteúdo da `v21/` copiado para a raiz**, com ajustes: `firebase-config.js`
+   (sem `../`), `v21-leaderboard.js` renomeado para `leaderboard.js`, menu
+   "Versão 2.0 (estável)" → "Versão 2.0 (anterior)" apontando para
+   `v2/index.html`, rótulo "(beta)" removido.
+2. **2.0 preservada em `v2/`**: arquivos da raiz anterior copiados, com
+   `firebase-config.js` → `../firebase-config.js` e link "← Jogo atual (v2.1)"
+   no menu.
+3. **`v21/` virou redirecionamento** para a raiz (`index.html` → `../index.html`,
+   `placar.html` → `../placar.html`); os demais arquivos ficaram inertes.
+4. **Regras do Firestore**: abri-las em Firebase Console → Firestore Database
+   → Rules → Publish (ou `firebase deploy --only firestore:rules`).
 3. **Firebase Console → Authentication → Sign-in method → Google → Ativar**
    (só necessário para o botão "Entrar com Google"; o login por link
    continua funcionando sem isso).
