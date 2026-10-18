@@ -138,5 +138,126 @@ service cloud.firestore {
 
       allow delete: if false;
     }
+
+    // ================================================================
+    // Palavrilha 2.1 — coleções próprias (v21_*). A 2.0 segue ativa e
+    // intacta; nada aqui toca nas coleções v2_* nem nas da clássica.
+    // ================================================================
+
+    // Perfil PRIVADO: contém o e-mail. Só o dono lê e escreve.
+    // (Sem subcoleção de amigos: na 2.1 as amizades são mútuas e vivem
+    // em v21_friendships.)
+    match /v21_users/{uid} {
+      allow get: if isSelf(uid);
+      allow list: if false;
+
+      allow create, update: if isSelf(uid)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40;
+
+      allow delete: if isSelf(uid);
+    }
+
+    // Perfil PÚBLICO: só nome de exibição e sequência — nunca o e-mail.
+    // Qualquer pessoa logada pode ler (necessário para montar os placares).
+    match /v21_public/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 20;
+
+      allow create, update: if isSelf(uid)
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40;
+
+      allow delete: if isSelf(uid);
+    }
+
+    // Índice de convite: e-mail -> uid. Anti-squat (novo na 2.1):
+    //   create: qualquer logado pode REGISTRAR um e-mail ainda sem dono,
+    //           apontando para o próprio uid;
+    //   update: só o DONO atual pode manter o apontamento para si
+    //           (ninguém toma o e-mail de outra pessoa);
+    //   delete: nunca (o índice é append-only).
+    // Busca continua sendo só por chave exata; listar é proibido.
+    match /v21_emailIndex/{email} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if signedIn()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid;
+
+      allow delete: if false;
+    }
+
+    // Pontuações do desafio diário: nunca contêm e-mail, só displayName.
+    // Mesmas faixas sãs da 2.0.
+    match /v21_scores/{dayIndex}/entries/{uid} {
+      allow read: if signedIn();
+
+      allow create, update: if isSelf(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.timeMs is number
+        && request.resource.data.timeMs >= 1000
+        && request.resource.data.timeMs <= 86400000
+        && request.resource.data.hints is number
+        && request.resource.data.hints >= 0
+        && request.resource.data.hints <= 5
+        && request.resource.data.streak is number
+        && request.resource.data.streak >= 0
+        && request.resource.data.puzzleId is number;
+
+      allow delete: if false;
+    }
+
+    // Amizades MÚTUAS (novo na 2.1). Um doc por par:
+    //   v21_friendships/{uidA_uidB}  (uids em ordem alfabética no id)
+    //   { participants: [uidA, uidB], status: 'pending'|'accepted'|'declined',
+    //     requestedBy: <uid>, requestedByName: <nome>, createdAt, updatedAt }
+    // Quem convida cria como 'pending'; só o OUTRO lado aceita/recusa;
+    // qualquer um dos dois pode desfazer (delete). O placar de amigos só
+    // mostra status 'accepted'.
+    match /v21_friendships/{pairId} {
+      function fParts() { return request.resource.data.participants; }
+      function fPairOk() {
+        return fParts().size() == 2
+          && fParts()[0] is string && fParts()[1] is string
+          && fParts()[0] < fParts()[1]
+          && pairId == fParts()[0] + '_' + fParts()[1];
+      }
+
+      // Ler: só quem participa da amizade. (Consultas no app usam
+      // where('participants', 'array-contains', <meu uid>).)
+      allow get, list: if signedIn() && request.auth.uid in resource.data.participants;
+
+      // Criar pedido: eu sou um dos dois, sou o solicitante, status pending.
+      allow create: if signedIn()
+        && fPairOk()
+        && request.auth.uid in fParts()
+        && request.resource.data.requestedBy == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // Aceitar/recusar: só o OUTRO lado, e só pode mudar status (+updatedAt).
+      allow update: if signedIn()
+        && request.auth.uid in resource.data.participants
+        && request.auth.uid != resource.data.requestedBy
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'declined']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.participants == resource.data.participants
+        && request.resource.data.requestedBy == resource.data.requestedBy;
+
+      // Desfazer amizade / cancelar pedido: qualquer participante.
+      allow delete: if signedIn() && request.auth.uid in resource.data.participants;
+    }
   }
 }
