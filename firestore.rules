@@ -263,7 +263,11 @@ service cloud.firestore {
 
       // Ler: só quem participa da amizade. (Consultas no app usam
       // where('participants', 'array-contains', <meu uid>).)
-      allow get, list: if signedIn() && request.auth.uid in resource.data.participants;
+      // O get permite doc inexistente (resource == null): o app faz get()
+      // antes de criar para checar se já existe amizade; sem isso, o
+      // primeiro convite sempre caía em permission-denied.
+      allow get: if signedIn() && (resource == null || request.auth.uid in resource.data.participants);
+      allow list: if signedIn() && request.auth.uid in resource.data.participants;
 
       // Criar pedido: eu sou um dos dois, sou o solicitante, status pending.
       allow create: if signedIn()
