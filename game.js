@@ -97,6 +97,7 @@
   function progKey() { return NS + 'progress:' + puzzleId; }
   function saveProgress() {
     lsSet(progKey(), JSON.stringify({
+      date: todayStr(),
       solved: state.solved,
       hinted: state.hinted,
       startTs: state.startTs,
@@ -110,6 +111,10 @@
     if (!raw) return base;
     try {
       var o = JSON.parse(raw);
+      // O progresso só vale no próprio dia: a chave é por nº do quebra-cabeça
+      // e os quebra-cabeças se repetem a cada 60 dias. Saves antigos não têm
+      // 'date' e caem aqui também — são ignorados.
+      if (o.date !== todayStr()) return base;
       return {
         solved: Array.isArray(o.solved) ? o.solved.slice(0, wordCount) : [],
         hinted: Array.isArray(o.hinted) ? o.hinted : [],
