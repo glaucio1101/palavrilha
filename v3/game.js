@@ -12,7 +12,7 @@
   'use strict';
 
   var LANG = window.PALAVRILHA_LANG || 'pt';
-  var t = window.PALAVRILHA_T || function (k) { return k; };
+  var tr = window.PALAVRILHA_T || function (k) { return k; };
   var NS = 'palavrilha:v3:' + LANG + ':';
   var K_STREAK = NS + 'streak';
   var K_LASTDATE = NS + 'lastDate';
@@ -212,7 +212,7 @@
     progressEl.textContent = state.solved.length + '/' + wordCount;
     timerEl.textContent = fmtTime(elapsedMs());
     streakEl.textContent = String(state.completed ? loadStreak().count : effectiveStreak());
-    labelEl.textContent = t('puzzleToday', { id: puzzleId });
+    labelEl.textContent = tr('puzzleToday', { id: puzzleId });
 
     btnUndo.disabled = state.completed || (pending.length === 0 && state.solved.length === 0);
     btnHint.disabled = state.completed || state.solved.length === wordCount;
@@ -259,9 +259,9 @@
   function afterExtend() {
     if (tryResolve()) return;
     if (pending.length >= maxWordLen) {
-      say(t('traceNoWord'), 'error');
+      say(tr('traceNoWord'), 'error');
     } else {
-      say(t('keepTracing'));
+      say(tr('keepTracing'));
     }
     render();
   }
@@ -271,10 +271,10 @@
     if (isWall(cellId)) return;
 
     if (pending.length === 0) {
-      if (cellIsSolved(cellId)) { if (!viaDrag) say(t('letterUsed'), 'error'); return; }
+      if (cellIsSolved(cellId)) { if (!viaDrag) say(tr('letterUsed'), 'error'); return; }
       pending = [cellId];
       startTimerIfNeeded();
-      say(t('keepTracing'));
+      say(tr('keepTracing'));
       render();
       return;
     }
@@ -283,10 +283,10 @@
     var prev = pending.length >= 2 ? pending[pending.length - 2] : -1;
 
     if (cellId === last) {
-      if (!viaDrag && pending.length === 1) { pending = []; say(t('tapLetter')); render(); }
+      if (!viaDrag && pending.length === 1) { pending = []; say(tr('tapLetter')); render(); }
       return;
     }
-    if (cellId === prev) { pending.pop(); say(t('keepTracing')); render(); return; }
+    if (cellId === prev) { pending.pop(); say(tr('keepTracing')); render(); return; }
 
     var at = pending.indexOf(cellId);
     if (at !== -1) { pending = pending.slice(0, at + 1); render(); return; }
@@ -299,7 +299,7 @@
 
     if (!viaDrag && !cellIsSolved(cellId)) {
       pending = [cellId];
-      say(t('keepTracing'));
+      say(tr('keepTracing'));
       render();
     }
   }
@@ -309,14 +309,14 @@
     pending = [];
     saveProgress();
     var word = puzzle.words[wi].word.toUpperCase();
-    say(t('found', { word: word }), 'good');
+    say(tr('found', { word: word }), 'good');
     render();
     if (state.solved.length === wordCount) win();
   }
 
   function resultSummaryText(streakNow) {
     var hints = countHintsUsed();
-    return t('summary', { id: puzzleId, time: fmtTime(state.completedMs), hints: hints, hintWord: hints === 1 ? t('hints1') : t('hintsN'), streak: streakNow });
+    return tr('summary', { id: puzzleId, time: fmtTime(state.completedMs), hints: hints, hintWord: hints === 1 ? tr('hints1') : tr('hintsN'), streak: streakNow });
   }
 
   function win() {
@@ -330,7 +330,7 @@
     render();
 
     showResult(resultSummaryText(streakNow), true);
-    say(t('complete'), 'good');
+    say(tr('complete'), 'good');
 
     emitGame('palavrilha:solved', solvedDetail());
   }
@@ -344,7 +344,7 @@
   // ---------- popup de resultado ----------
   function showResult(summaryText, autoOpen) {
     winSummary.textContent = summaryText;
-    recapText.textContent = t('solvedIn', { time: fmtTime(state.completedMs) });
+    recapText.textContent = tr('solvedIn', { time: fmtTime(state.completedMs) });
     recapEl.hidden = false;
     shareFeedback.textContent = '';
     shareTextEl.hidden = true;
@@ -379,7 +379,7 @@
 
     var w = puzzle.words[target];
     var start = w.path[0];
-    say(t('hintMsg', { n: w.length, letter: puzzle.grid[start[0]][start[1]] }));
+    say(tr('hintMsg', { n: w.length, letter: puzzle.grid[start[0]][start[1]] }));
     render();
   }
 
@@ -387,7 +387,7 @@
     if (state.completed) return;
     if (pending.length) {
       pending = [];
-      say(t('traceCancelled'));
+      say(tr('traceCancelled'));
       render();
       return;
     }
@@ -395,13 +395,13 @@
       var removed = state.solved.pop();
       state.hinted = state.hinted.filter(function (wi) { return wi !== removed; });
       saveProgress();
-      say(t('wordRemoved'));
+      say(tr('wordRemoved'));
       render();
     }
   }
 
   function onReset() {
-    if (!window.confirm(t('resetConfirm'))) return;
+    if (!window.confirm(tr('resetConfirm'))) return;
     lsDel(progKey());
     state = { solved: [], hinted: [], startTs: null, completed: false, completedMs: 0 };
     pending = [];
@@ -409,7 +409,7 @@
     boardEl.classList.remove('done');
     closeWinModal();
     recapEl.hidden = true;
-    say(t('boardReset'));
+    say(tr('boardReset'));
     render();
   }
 
@@ -428,7 +428,7 @@
 
     if (navigator.share) {
       navigator.share({ title: 'Palavrilha', text: text }).then(function () {
-        shareFeedback.textContent = t('shared');
+        shareFeedback.textContent = tr('shared');
       }).catch(function (err) {
         if (err && err.name === 'AbortError') return;
         copyShare(text);
@@ -441,7 +441,7 @@
   function copyShare(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
-        shareFeedback.textContent = t('copied');
+        shareFeedback.textContent = tr('copied');
       }).catch(function () { fallbackCopy(text); });
     } else {
       fallbackCopy(text);
@@ -455,7 +455,7 @@
     shareTextEl.select();
     var ok = false;
     try { ok = document.execCommand('copy'); } catch (e) {}
-    shareFeedback.textContent = ok ? t('copiedShort') : t('selectCopy');
+    shareFeedback.textContent = ok ? tr('copiedShort') : tr('selectCopy');
   }
 
   // ---------- tamanho do tabuleiro (varia por quebra-cabeça) ----------
@@ -476,7 +476,7 @@
   function buildBoard() {
     applyBoardSizing();
     boardEl.innerHTML = '';
-    boardEl.setAttribute('aria-label', t('boardSize', { r: boardRows, c: boardCols }));
+    boardEl.setAttribute('aria-label', tr('boardSize', { r: boardRows, c: boardCols }));
     for (var r = 0; r < boardRows; r++) {
       for (var c = 0; c < boardCols; c++) {
         var el = document.createElement('div');
@@ -484,7 +484,7 @@
         el.setAttribute('role', 'gridcell');
         var wall = isWall(id(r, c));
         if (wall) {
-          el.setAttribute('aria-label', t('wall'));
+          el.setAttribute('aria-label', tr('wall'));
         } else {
           el.textContent = puzzle.grid[r][c];
           el.setAttribute('aria-label', puzzle.grid[r][c]);
@@ -499,7 +499,7 @@
     puzzle.words.forEach(function (w) {
       var row = document.createElement('div');
       row.className = 'wb-row';
-      row.setAttribute('aria-label', t('wordOfLetters', { n: w.length }));
+      row.setAttribute('aria-label', tr('wordOfLetters', { n: w.length }));
       for (var i = 0; i < w.length; i++) {
         var t = document.createElement('span');
         t.className = 'wb-tile';
@@ -567,7 +567,7 @@
       .catch(function () {
         var fallback = window['PALAVRILHA_PUZZLES_' + LANG.toUpperCase()];
         if (fallback) return fallback;
-        throw new Error(t('loadFail'));
+        throw new Error(tr('loadFail'));
       });
   }
 
@@ -624,15 +624,15 @@
       if (state.completed) {
         boardEl.classList.add('done');
         showResult(resultSummaryText(loadStreak().count), false);
-        say(t('alreadySolved'), 'good');
+        say(tr('alreadySolved'), 'good');
         emitGame('palavrilha:solved', solvedDetail());
       } else {
         if (state.startTs) ensureTick();
-        say(t('startMsg'));
+        say(tr('startMsg'));
       }
       render();
     }).catch(function (err) {
-      say(err.message || t('loadError'), 'error');
+      say(err.message || tr('loadError'), 'error');
     });
   }
 
