@@ -24,6 +24,9 @@ service cloud.firestore {
     function v21StartDoc(dayIndex, uid) {
       return get(/databases/$(database)/documents/v21_starts/$(dayIndex)/entries/$(uid));
     }
+    function v3StartDoc(lang, dayIndex, uid) {
+      return get(/databases/$(database)/documents/$( 'v3_starts_' + lang )/$(dayIndex)/entries/$(uid));
+    }
     function nameOk(n) {
       return n is string && n.size() >= 2 && n.size() <= 16;
     }
@@ -289,5 +292,46 @@ service cloud.firestore {
       // Desfazer amizade / cancelar pedido: qualquer participante.
       allow delete: if signedIn() && request.auth.uid in resource.data.participants;
     }
+    // ================================================================
+    // Palavrilha v3 — multilíngue (PT/EN/ES). Conta, amigos e índice de
+    // e-mails reusam v21_*; só pontuações e inícios são separados por
+    // idioma: v3_scores_pt|en|es e v3_starts_pt|en|es.
+    // ================================================================
+    match /{scoresCol}/{dayIndex}/entries/{uid} {
+      allow read: if signedIn()
+        && scoresCol in ['v3_scores_pt', 'v3_scores_en', 'v3_scores_es'];
+      allow create, update: if isSelf(uid)
+        && scoresCol in ['v3_scores_pt', 'v3_scores_en', 'v3_scores_es']
+        && request.resource.data.lang in ['pt', 'en', 'es']
+        && scoresCol == 'v3_scores_' + request.resource.data.lang
+        && v3StartDoc(request.resource.data.lang, dayIndex, uid).data.startedAt is timestamp
+        && request.resource.data.solvedAt is timestamp
+        && request.resource.data.solvedAt >= v3StartDoc(request.resource.data.lang, dayIndex, uid).data.startedAt
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.timeMs is number
+        && request.resource.data.timeMs >= 1000
+        && request.resource.data.timeMs <= 86400000
+        && request.resource.data.hints is number
+        && request.resource.data.hints >= 0
+        && request.resource.data.hints <= 5
+        && request.resource.data.streak is number
+        && request.resource.data.streak >= 0
+        && request.resource.data.puzzleId is number
+        && request.resource.data.verified is bool;
+      allow delete: if false;
+    }
+    match /{startsCol}/{dayIndex}/entries/{uid} {
+      allow get: if isSelf(uid)
+        && startsCol in ['v3_starts_pt', 'v3_starts_en', 'v3_starts_es'];
+      allow list: if false;
+      allow create: if isSelf(uid)
+        && startsCol in ['v3_starts_pt', 'v3_starts_en', 'v3_starts_es']
+        && request.resource.data.startedAt is timestamp;
+      allow update, delete: if false;
+    }
+
   }
 }
