@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="favicon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3.1">
 </head>
 <body>
 <div class="app">
@@ -120,18 +120,18 @@
 
 </div>
 
-<script src="i18n.js"></script>
+<script src="i18n.js?v=3.1"></script>
 <script>
   document.write('<script src="puzzles-' + window.PALAVRILHA_LANG + '.js"><\/script>');
 </script>
-<script src="game.js"></script>
-<script src="menu.js"></script>
+<script src="game.js?v=3.1"></script>
+<script src="menu.js?v=3.1"></script>
 
 <!-- Placar opcional (global e de amigos). Se firebase-config.js estiver vazio,
      leaderboard.js não carrega nada e o jogo segue 100% igual e offline. Aqui
      na página do jogo ele roda "sem tela" (só envia sua pontuação quando você
      termina o desafio) — a tela do placar em si mora em placar.html. -->
 <script src="firebase-config.js"></script>
-<script src="leaderboard.js"></script>
+<script src="leaderboard.js?v=3.1"></script>
 </body>
 </html>
